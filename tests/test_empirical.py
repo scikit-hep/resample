@@ -56,10 +56,20 @@ def test_quantile_on_array():
     assert_equal(q(prob), x)
 
 
-def test_quantile_is_inverse_of_cdf(rng):
-    x = rng.normal(size=30)
+@pytest.mark.parametrize("size", [25, 29, 30, 100, 1000])
+def test_quantile_is_inverse_of_cdf(rng, size):
+    x = rng.normal(size=size)
     y = cdf_gen(x)(x)
     assert_equal(quantile_function_gen(x)(y), x)
+
+
+def test_quantile_when_p_times_n_is_not_exact():
+    # cdf(6) == 0.07, so q(0.07) must be 6, although 0.07 * 100 == 7.000000000000001
+    x = np.arange(100)
+    q = quantile_function_gen(x)
+    prob = [0.07, 0.29, 0.57, 0.58]
+    assert_equal(cdf_gen(x)([6, 28, 56, 57]), prob)
+    assert_equal(q(prob), [6, 28, 56, 57])
 
 
 @pytest.mark.parametrize("arg", [-1, 1.5])
