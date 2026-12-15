@@ -57,14 +57,18 @@ def quantile_function_gen(
     class QuantileFn:
         def __init__(self, sample: "ArrayLike"):
             self._sorted = np.sort(sample, axis=0)
+            n = len(self._sorted)
+            # values of the empirical CDF at the sorted sample points, computed as in
+            # cdf_gen, so that the quantile function is its exact inverse
+            self._cdf = np.arange(1, n + 1) / n
 
         def __call__(self, p: Union[float, "ArrayLike"]) -> float | np.ndarray:
             ndim = np.ndim(p)  # must come before atleast_1d
             p = np.atleast_1d(p)
             result = np.empty(len(p))
             valid = (p >= 0) & (p <= 1)
-            n = len(self._sorted)
-            idx = np.maximum(np.ceil(p[valid] * n).astype(int) - 1, 0)
+            # smallest index with cdf >= p
+            idx = np.searchsorted(self._cdf, p[valid], side="left")
             result[valid] = self._sorted[idx]
             result[~valid] = np.nan
             if ndim == 0:
