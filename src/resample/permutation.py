@@ -45,8 +45,7 @@ from scipy import stats as _stats
 from . import _util
 
 _dataclass_kwargs = {"frozen": True, "repr": False}
-if sys.version_info >= (3, 10):
-    _dataclass_kwargs["slots"] = True  # pragma: no cover
+_dataclass_kwargs["slots"] = True  # pragma: no cover
 
 
 @dataclass(**_dataclass_kwargs)
