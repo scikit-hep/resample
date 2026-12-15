@@ -66,8 +66,7 @@ def quantile_function_gen(
             p = np.atleast_1d(p)
             result = np.empty(len(p))
             valid = (p >= 0) & (p <= 1)
-            # smallest index with cdf >= p; computing ceil(p * n) instead is off by one
-            # when p * n rounds up past an integer, e.g. 0.07 * 100 == 7.000000000000001
+            # smallest index with cdf >= p
             idx = np.searchsorted(self._cdf, p[valid], side="left")
             result[valid] = self._sorted[idx]
             result[~valid] = np.nan
