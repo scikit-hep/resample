@@ -32,7 +32,6 @@ __all__ = [
     "usp",
 ]
 
-import sys
 import warnings
 from collections.abc import Callable
 from dataclasses import dataclass
