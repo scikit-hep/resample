@@ -17,8 +17,8 @@
    :target: https://resample.readthedocs.io/en/stable
 .. image:: https://img.shields.io/pypi/l/resample
    :target: https://pypi.org/project/resample
-.. image:: https://zenodo.org/badge/145776396.svg
-   :target: https://zenodo.org/badge/latestdoi/145776396
+.. image:: https://zenodo.org/badge/DOI/10.5281/zenodo.7415795.svg
+   :target: https://doi.org/10.5281/zenodo.7415795
 
 `Link to full documentation`_
 
