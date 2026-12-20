@@ -233,9 +233,10 @@ def bias(
 
     """
     sample = np.atleast_1d(sample)
+    args_1d = tuple(np.atleast_1d(a) for a in args)
     n = len(sample)
-    theta = fn(sample)
-    mean_theta = np.mean(jackknife(fn, sample, *args), axis=0)
+    theta = fn(sample, *args_1d)
+    mean_theta = np.mean(jackknife(fn, sample, *args_1d), axis=0)
     return (n - 1) * (mean_theta - theta)
 
 
@@ -281,9 +282,10 @@ def bias_corrected(
 
     """
     sample = np.atleast_1d(sample)
+    args_1d = tuple(np.atleast_1d(a) for a in args)
     n = len(sample)
-    theta = fn(sample)
-    mean_theta = np.mean(jackknife(fn, sample, *args), axis=0)
+    theta = fn(sample, *args_1d)
+    mean_theta = np.mean(jackknife(fn, sample, *args_1d), axis=0)
     return n * theta - (n - 1) * mean_theta
 
 

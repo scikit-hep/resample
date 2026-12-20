@@ -145,3 +145,26 @@ def test_cross_validation():
 
     v2 = cross_validation(predict, x, y, 1)
     assert v2 == pytest.approx(1.5)
+
+
+def test_bias_and_bias_corrected_with_extra_args():
+    x = np.array([1.0, 2.0, 3.0, 4.0])
+    y = np.array([2.0, 4.0, 5.0, 8.0])
+
+    def cov_estimator(a, b):
+        return np.cov(a, b, ddof=0)[0, 1]
+
+    theta = cov_estimator(x, y)
+    mean_jk = np.mean(jackknife(cov_estimator, x, y), axis=0)
+    n = len(x)
+
+    assert bias(cov_estimator, x, y) == pytest.approx((n - 1) * (mean_jk - theta))
+    assert bias_corrected(cov_estimator, x, y) == pytest.approx(
+        n * theta - (n - 1) * mean_jk
+    )
+
+    def weighted_mean(a, b=None):
+        return np.mean(a) if b is None else np.mean(a * b)
+
+    assert bias(weighted_mean, x, y) == pytest.approx(0.0)
+    assert bias_corrected(weighted_mean, x, y) == pytest.approx(weighted_mean(x, y))
