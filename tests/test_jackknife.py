@@ -145,3 +145,20 @@ def test_cross_validation():
 
     v2 = cross_validation(predict, x, y, 1)
     assert v2 == pytest.approx(1.5)
+
+
+def test_resample_multiple_arrays_copy_true_and_false():
+    x = [1, 2, 3]
+    y = [10, 20, 30]
+
+    reps = list(resample(x, y, copy=True))
+    assert all(isinstance(rep, tuple) for rep in reps)
+    assert_equal([rx for rx, _ in reps], [[2, 3], [1, 3], [1, 2]])
+    assert_equal([ry for _, ry in reps], [[20, 30], [10, 30], [10, 20]])
+
+    # With copy=False, yielded buffers share underlying memory across iterations
+    gen = resample(x, y, copy=False)
+    first_x, first_y = next(gen)
+    second_x, second_y = next(gen)
+    assert first_x is second_x
+    assert first_y is second_y

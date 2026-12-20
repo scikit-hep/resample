@@ -137,13 +137,15 @@ def _resample_1(sample: np.ndarray, copy: bool) -> Generator[np.ndarray, None, N
         yield x.copy() if copy else x
 
 
-def _resample_n(samples: list[np.ndarray], copy: bool) -> Generator[Any, None, None]:
+def _resample_n(
+    samples: list[np.ndarray], copy: bool
+) -> Generator[tuple[np.ndarray, ...], None, None]:
     x = [a[1:].copy() for a in samples]
-    yield (xi.copy() for xi in x)
+    yield tuple(xi.copy() for xi in x) if copy else tuple(x)
     for i in range(len(samples[0]) - 1):
         for xi, ai in zip(x, samples):
             xi[i] = ai[i]
-        yield (xi.copy() for xi in x)
+        yield tuple(xi.copy() for xi in x) if copy else tuple(x)
 
 
 def jackknife(
