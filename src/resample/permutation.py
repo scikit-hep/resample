@@ -179,12 +179,19 @@ def usp(
         # m stays the same, since r and c remain unchanged
         ts[b] = _usp(f1, f2, w, m)
 
+    return TestResult(t, _pvalue(t, ts), ts)
+
+
+def _pvalue(t: float | NDArray, ts: NDArray) -> float:
+    # A permutation can give the same value as the original input up to rounding, for
+    # example if the terms of a sum are added in a different order. It must be counted.
+    n_pass = np.sum((t <= ts) | np.isclose(ts, t, rtol=1e-13, atol=0))
+
     # Thomas B. Berrett, Ioannis Kontoyiannis, Richard J. Samworth
     # Ann. Statist. 49(5): 2457-2490 (October 2021). DOI: 10.1214/20-AOS2041
     # Eq. 5 says we need to add 1 to n_pass and n_total
-    pvalue = (np.sum(t <= ts) + 1) / (size + 1)
-
-    return TestResult(t, pvalue, ts)
+    pvalue: float = (n_pass + 1) / (len(ts) + 1)
+    return pvalue
 
 
 def _usp(f1: float, f2: float, w: NDArray, m: NDArray) -> NDArray:
@@ -282,10 +289,7 @@ def same_population(
     else:
         u = transform(t)
         us = transform(ts)
-    # see usp for why we need to add 1 to both numerator and denominator
-    pvalue = (np.sum(u <= us) + 1) / (size + 1)
-
-    return TestResult(t, pvalue, ts)
+    return TestResult(t, _pvalue(u, us), ts)
 
 
 def anova(

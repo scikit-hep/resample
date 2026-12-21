@@ -256,3 +256,18 @@ def test_ttest_bad_input():
 
     with pytest.raises(ValueError):
         perm.ttest([1], [2])
+
+
+@pytest.mark.parametrize("scale", (1, 0.1, 0.7))
+def test_pvalue_counts_ties_with_rounding_errors(scale):
+    # 72 of the 720 permutations give |r| = 1, like the input
+    x = np.array([1, 2, 3]) * scale
+    y = np.array([4, 5, 6]) * scale
+    r = perm.pearsonr(x, y, size=5000, random_state=1)
+    assert_allclose(r.pvalue, 0.1, atol=0.015)
+
+
+def test_pvalue_infinite_statistic():
+    with np.errstate(divide="ignore"):
+        r = perm.ttest([1, 1], [2, 2], size=5000, random_state=1)
+    assert_allclose(r.pvalue, 1 / 3, atol=0.03)
