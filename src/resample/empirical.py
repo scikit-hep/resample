@@ -65,7 +65,7 @@ def quantile_function_gen(
         def __call__(self, p: Union[float, "ArrayLike"]) -> float | np.ndarray:
             ndim = np.ndim(p)  # must come before atleast_1d
             p = np.atleast_1d(p)
-            result = np.empty(len(p))
+            result = np.empty(p.shape)
             valid = (p >= 0) & (p <= 1)
             # smallest index with cdf >= p
             idx = np.searchsorted(self._cdf, p[valid], side="left")

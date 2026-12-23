@@ -56,6 +56,12 @@ def test_quantile_on_array():
     assert_equal(q(prob), x)
 
 
+def test_quantile_on_probability_grid():
+    q = quantile_function_gen([0, 1, 2, 3])
+    p = np.array([[0.25, 0.5, np.nan], [0.75, 1.0, 1.1]])
+    assert_equal(q(p), [[0, 1, np.nan], [2, 3, np.nan]])
+
+
 @pytest.mark.parametrize("size", [25, 29, 30, 100, 1000])
 def test_quantile_is_inverse_of_cdf(rng, size):
     x = rng.normal(size=size)
