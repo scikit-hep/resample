@@ -236,6 +236,19 @@ def test_usp_bad_input():
         perm.usp([[1, 2], [3, 4]], method="foo")
 
 
+@pytest.mark.parametrize("n", (0, 1, 2, 3))
+def test_usp_rejects_too_few_observations(n):
+    with pytest.raises(ValueError, match="at least four observations"):
+        perm.usp([[n, 0], [0, 0]], size=99, random_state=1)
+
+
+def test_usp_accepts_four_observations():
+    r = perm.usp([[2, 0], [0, 2]], size=9, random_state=1)
+    assert_allclose(r.statistic, -1.0)
+    assert np.isfinite(r.samples).all()
+    assert 0 < r.pvalue <= 1
+
+
 def test_usp_deprecrated():
     w = [[1, 2, 3], [4, 5, 6]]
     r1 = perm.usp(w, method="boyett", size=100, random_state=1)
