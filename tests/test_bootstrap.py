@@ -194,6 +194,15 @@ def test_resample_full_strata(method):
         assert_equal(data, b)
 
 
+@pytest.mark.parametrize("method", NON_PARAMETRIC)
+def test_resample_nan_strata(method):
+    data = np.array([10, 20, 30])
+    options = {"size": 5, "method": method, "random_state": 42}
+    expected = list(resample(data, strata=[0, 1, 1], **options))
+    result = list(resample(data, strata=[0, np.nan, np.nan], **options))
+    assert_equal(result, expected)
+
+
 def test_resample_invalid_strata_raises():
     msg = "must have the same shape"
     with pytest.raises(ValueError, match=msg):

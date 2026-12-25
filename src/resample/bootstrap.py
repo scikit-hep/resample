@@ -468,7 +468,10 @@ def _resample_stratified(
     rng: np.random.Generator,
 ) -> Generator[np.ndarray, None, None]:
     # call resample on sub-samples and merge the replicates
-    sub_samples = [sample[strata == x] for x in np.unique(strata)]
+    # Compare group indices, not labels: NaN is not equal to itself.
+    labels, group = np.unique(strata, return_inverse=True)
+    group = group.reshape(strata.shape)
+    sub_samples = [sample[group == i] for i in range(len(labels))]
     for sub_replicates in zip(
         *[resample(s, size=size, method=method, random_state=rng) for s in sub_samples]
     ):
