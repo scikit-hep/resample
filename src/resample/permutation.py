@@ -123,6 +123,7 @@ def usp(
     w : array-like
         Two-dimensional array which represents the counts in a histogram. The counts
         can be of floating point type, but must have integral values.
+    The table must contain at least four observations in total.
     size : int, optional
         Number of permutations. Default 9999.
     method : str, optional
@@ -162,6 +163,8 @@ def usp(
     r = np.sum(w, axis=1)
     c = np.sum(w, axis=0)
     ntot = np.sum(r)
+    if ntot < 4:
+        raise ValueError("w must contain at least four observations")
 
     m = np.outer(r, c) / ntot
 
