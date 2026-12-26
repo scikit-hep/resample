@@ -358,11 +358,12 @@ def cross_validation(
     Returns
     -------
     float
-        Variance of the difference (y[i] - predict(..., x[i], *args)).
+        Mean squared absolute difference (y[i] - predict(..., x[i], *args)).
 
     """
     deltas = []
     for i, (x_in, y_in) in enumerate(resample(x, y, copy=False)):
         yip = predict(x_in, y_in, x[i], *args)
         deltas.append(y[i] - yip)
-    return np.var(deltas)  # type:ignore
+    # MSE = variance + squared mean, preserving NumPy's promotion of integer inputs.
+    return np.var(deltas) + np.square(np.abs(np.mean(deltas)))  # type:ignore

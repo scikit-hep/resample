@@ -128,6 +128,41 @@ def test_resample_deprecation():
             resample(data, True, 1)
 
 
+@pytest.mark.parametrize("prediction, expected", [(0, 1), (1, 0), (3, 4)])
+def test_cross_validation_constant_prediction(prediction, expected):
+    x = np.arange(4)
+    y = np.ones(4)
+
+    def predict(xin, yin, xout, value):
+        return value
+
+    assert cross_validation(predict, x, y, prediction) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    "y",
+    [
+        np.full(4, 6_000_000_000, dtype=np.int64),
+        np.array([1, 2, 4, 8], dtype=np.float16),
+        np.array([1, 2, 4, 8], dtype=np.float32),
+        np.array([1, 2, 4, 8], dtype=np.float64),
+        np.array([1 + 2j, 3 - 4j, 2 + 1j], dtype=np.complex64),
+        np.array([1 + 2j, 3 - 4j, 2 + 1j], dtype=np.complex128),
+        np.array([[1, 2], [3, 4], [5, 6]], dtype=np.float32),
+        np.array([2e19, 0, 0, 0], dtype=np.float32),
+    ],
+)
+def test_cross_validation_mean_squared_error(y):
+    def predict(xin, yin, xout):
+        # Keep the residual dtype on both NumPy 1.x and 2.x.
+        return yin.dtype.type(0)
+
+    result = cross_validation(predict, np.arange(len(y)), y)
+    expected = sum(abs(complex(value)) ** 2 for value in y.flat) / y.size
+    assert result == pytest.approx(expected)
+    assert result.dtype == np.var(y).dtype
+
+
 @pytest.mark.filterwarnings("ignore:Covariance")
 def test_cross_validation():
     x = [1, 2, 3]
