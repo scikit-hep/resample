@@ -589,16 +589,15 @@ def _confidence_interval_bca(
     prop_less = np.mean(thetas < theta)  # proportion of replicates less than obs
     z_naught = norm.ppf(prop_less) if prop_less > 0 else 0.0
 
-    # acceleration; implementation notes:
-    # - np.mean returns float even if j_thetas are int,
-    #   must convert type explicity to make -= operator work
-    # - it is possible that all j_thetas are zero, it then follows
-    #   that den and num are zero; we set acc to zero then (no acceleration)
-    j_mean = np.mean(j_thetas)
-    j_thetas = j_thetas.astype(j_mean.dtype, copy=False)
-    j_thetas -= j_mean
+    # A common positive scale cancels in the acceleration. Scale by a power
+    # of two before centering to avoid overflow or underflow in the moments.
+    j_thetas = j_thetas.astype(np.result_type(j_thetas, np.float64), copy=False)
+    _, exponent = np.frexp(np.max(np.abs(j_thetas), initial=0))
+    j_thetas = np.ldexp(j_thetas, -exponent)
+    j_thetas -= np.mean(j_thetas)
     num = np.sum((-j_thetas) ** 3)
     den = np.sum(j_thetas**2)
+    # Constant jackknife estimates have no acceleration.
     acc = num / (6 * den**1.5) if den > 0 else 0.0
 
     z_low = z_naught + norm.ppf(alpha_half)
