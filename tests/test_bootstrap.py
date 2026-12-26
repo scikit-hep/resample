@@ -268,6 +268,18 @@ def test_confidence_interval_invalid_ci_method_raises():
         confidence_interval(np.mean, (1, 2, 3), ci_method="foobar")
 
 
+@pytest.mark.parametrize(
+    "dtype, exponent",
+    [(np.float32, 50), (np.float32, -60), (np.float64, 400), (np.float64, -680)],
+)
+def test_bca_confidence_interval_scaling(dtype, exponent):
+    data = np.array([1, 2, 3, 4, 5, 6, 7, 20], dtype=dtype)
+    scale = dtype(2.0**exponent)
+    expected = confidence_interval(np.mean, data, size=500, random_state=1)
+    actual = confidence_interval(np.mean, data * scale, size=500, random_state=1)
+    assert_allclose(np.array(actual) / scale, expected)
+
+
 def test_bca_confidence_interval_estimator_returns_int(rng):
     def fn(data):
         return int(np.mean(data))
