@@ -455,11 +455,13 @@ def _ttest(x: NDArray, y: NDArray) -> float:
 
 
 def _pearson(x: NDArray, y: NDArray) -> float:
-    m1 = np.mean(x)
-    m2 = np.mean(y)
-    s1 = np.mean((x - m1) ** 2)
-    s2 = np.mean((y - m2) ** 2)
-    r: float = np.mean((x - m1) * (y - m2)) / np.sqrt(s1 * s2)
+    x = x - np.mean(x)
+    y = y - np.mean(y)
+    # Correlation is independent of scale. Bound the deviations before
+    # multiplying them to avoid overflow or underflow in the second moments.
+    x /= np.max(np.abs(x))
+    y /= np.max(np.abs(y))
+    r: float = np.mean(x * y) / np.sqrt(np.mean(x * x) * np.mean(y * y))
     return r
 
 

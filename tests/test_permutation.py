@@ -145,6 +145,20 @@ def test_three_sample_different_size(test_name, size, rng):
         assert_allclose(expected[1], got[1], atol=5e-2)
 
 
+@pytest.mark.parametrize("dtype, exponent", [(np.float32, 50), (np.float64, 700)])
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_pearsonr_is_scale_invariant(dtype, exponent, sign):
+    x = np.array([2, 4, 1, 3, 6, 5], dtype=dtype)
+    y = np.array([7, 9, 8, 11, 10, 12], dtype=dtype)
+    scale = dtype(2.0 ** (sign * exponent))
+    reference = perm.pearsonr(x, y, size=99, random_state=1)
+    with np.errstate(over="raise", under="raise", invalid="raise"):
+        result = perm.pearsonr(x * scale, y * scale, size=99, random_state=1)
+    assert_allclose(result.statistic, reference.statistic)
+    assert_allclose(result.samples, reference.samples, atol=1e-15)
+    assert result.pvalue == reference.pvalue
+
+
 def test_bad_input():
     with pytest.raises(ValueError):
         perm.ttest([1, 2, 3], [1.0, np.nan, 2.0])
