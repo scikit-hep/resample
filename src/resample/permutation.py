@@ -454,12 +454,25 @@ def _ttest(x: NDArray, y: NDArray) -> float:
     return r
 
 
+def _pearson_deviations(x: NDArray) -> NDArray:
+    if x.dtype.kind == "f":
+        # A power of two bounds the sum without rounding nearby values together.
+        low, high = np.min(x), np.max(x)
+        _, exponent = np.frexp(max(-low, high))
+        x = np.ldexp(x, -exponent)
+        # Remove any common offset before the mean can lose small differences.
+        if low > 0 or high < 0:
+            x -= np.ldexp(low if low > 0 else high, -exponent)
+    x = x - np.mean(x)
+    # Bound the deviations before multiplying them in the second moments.
+    x /= np.max(np.abs(x))
+    return x
+
+
 def _pearson(x: NDArray, y: NDArray) -> float:
-    m1 = np.mean(x)
-    m2 = np.mean(y)
-    s1 = np.mean((x - m1) ** 2)
-    s2 = np.mean((y - m2) ** 2)
-    r: float = np.mean((x - m1) * (y - m2)) / np.sqrt(s1 * s2)
+    x = _pearson_deviations(x)
+    y = _pearson_deviations(y)
+    r: float = np.mean(x * y) / np.sqrt(np.mean(x * x) * np.mean(y * y))
     return r
 
 
