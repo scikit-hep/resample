@@ -145,6 +145,97 @@ def test_three_sample_different_size(test_name, size, rng):
         assert_allclose(expected[1], got[1], atol=5e-2)
 
 
+@pytest.mark.parametrize("dtype, exponent", [(np.float32, 50), (np.float64, 700)])
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_pearsonr_is_scale_invariant(dtype, exponent, sign):
+    x = np.array([2, 4, 1, 3, 6, 5], dtype=dtype)
+    y = np.array([7, 9, 8, 11, 10, 12], dtype=dtype)
+    scale = dtype(2.0 ** (sign * exponent))
+    reference = perm.pearsonr(x, y, size=99, random_state=1)
+    with np.errstate(over="raise", under="raise", invalid="raise"):
+        result = perm.pearsonr(x * scale, y * scale, size=99, random_state=1)
+    assert_allclose(result.statistic, reference.statistic)
+    assert_allclose(result.samples, reference.samples, atol=1e-15)
+    assert result.pvalue == reference.pvalue
+
+
+@pytest.mark.parametrize(
+    "dtype, scale, offset",
+    [
+        (np.float32, 2.0**125, 0),
+        (np.float64, 2.0**1021, 0),
+        (np.float32, -1, -(2.0**23)),
+        (np.float64, 1, 2.0**52),
+        (np.int64, 1, 2**60),
+    ],
+)
+def test_pearsonr_centering(dtype, scale, offset):
+    x = np.array([2, 4, 1, 3, 6, 5], dtype=dtype)
+    y = np.array([7, 6, 5, 3, 4, 1], dtype=dtype)
+    reference = perm.pearsonr(x, y, size=99, random_state=1)
+    with np.errstate(over="raise", invalid="raise", under="raise"):
+        result = perm.pearsonr(
+            x * dtype(scale) + dtype(offset),
+            y * dtype(scale) + dtype(offset),
+            size=99,
+            random_state=1,
+        )
+    assert_allclose(result.statistic, reference.statistic)
+    assert_allclose(result.samples, reference.samples, atol=1e-15)
+    assert result.pvalue == reference.pvalue
+
+
+@pytest.mark.parametrize(
+    "test, x, y, seed, expected",
+    [
+        (perm.pearsonr, [2, 3, 0, 1], [5, 6, 4, 7], 102, 2 / 5),
+        (
+            perm.pearsonr,
+            [5, 1, 4, 7, 3, 0],
+            [9, 11, 10, 2, 8, 6],
+            158,
+            -29 / np.sqrt(4000),
+        ),
+        (perm.spearmanr, [1, 2, 3, 4, 5, 6], [7, 8, 9, 11, 12, 10], 47, 29 / 35),
+    ],
+)
+def test_correlation_ties(test, x, y, seed, expected):
+    # Each seed gives a permutation with the same squared correlation.
+    result = test(x, y, size=1, random_state=seed)
+    assert_allclose(result.statistic, expected)
+    assert abs(result.samples[0]) == abs(result.statistic)
+    assert result.pvalue == 1
+
+
+def test_pearsonr_sparse_float16():
+    x = np.zeros(8192, dtype=np.float16)
+    x[-1] = 8
+    with np.errstate(all="raise"):
+        result = perm.pearsonr(x, x + 1, size=7, random_state=1)
+    assert result.statistic == 1
+    assert np.isfinite(result.samples).all()
+
+
+def test_pearsonr_tiny_correlation():
+    tiny = 2.0**-700
+    with np.errstate(all="raise"):
+        result = perm.pearsonr(
+            [1, -1, 0, 0], [tiny, -tiny, 1, -1], size=1, random_state=1
+        )
+    assert_allclose(result.statistic, tiny, atol=0)
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_pearsonr_subnormal(dtype):
+    x = np.arange(4, dtype=dtype)
+    x[0] = np.finfo(dtype).smallest_subnormal
+    y = np.arange(4, 8, dtype=dtype)
+    with np.errstate(all="raise"):
+        result = perm.pearsonr(x, y, size=99, random_state=1)
+    assert result.statistic == 1
+    assert np.isfinite(result.samples).all()
+
+
 def test_bad_input():
     with pytest.raises(ValueError):
         perm.ttest([1, 2, 3], [1.0, np.nan, 2.0])

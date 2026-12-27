@@ -454,12 +454,42 @@ def _ttest(x: NDArray, y: NDArray) -> float:
     return r
 
 
+def _pearson_deviations(x: NDArray) -> NDArray:
+    if x.dtype.kind not in "biuf":
+        return x - np.mean(x)
+    # Use at least double precision, but remove large integer offsets before
+    # conversion. The endpoint nearest zero is safe to subtract for either sign.
+    if x.dtype.itemsize < 8:
+        x = x.astype(float)
+    low, high = np.min(x), np.max(x)
+    if low > 0 or high < 0:
+        x = x - (low if low > 0 else high)
+    if x.dtype.kind in "iu":
+        x = x.astype(float)
+
+    # A power of two bounds the sum without rounding nearby values together.
+    # Keep n times the deviations to avoid rounding the mean of discrete data.
+    _, exponent = np.frexp(np.max(np.abs(x)))
+    x = np.ldexp(x, -exponent)
+    return len(x) * x - np.sum(x)
+
+
 def _pearson(x: NDArray, y: NDArray) -> float:
-    m1 = np.mean(x)
-    m2 = np.mean(y)
-    s1 = np.mean((x - m1) ** 2)
-    s2 = np.mean((y - m2) ** 2)
-    r: float = np.mean((x - m1) * (y - m2)) / np.sqrt(s1 * s2)
+    # Individual terms may underflow, but the scaled sums of squares stay
+    # finite and bounded away from zero for nonconstant real samples.
+    with np.errstate(under="ignore"):
+        x = _pearson_deviations(x)
+        y = _pearson_deviations(y)
+        xy = np.sum(x * y)
+        product = np.sum(x * x) * np.sum(y * y)
+
+    if x.dtype.kind != "f" or y.dtype.kind != "f":
+        r: float = xy / np.sqrt(product)
+    else:
+        # Form r² before taking the square root so equal ratios stay tied.
+        # Split off the exponent so squaring a tiny covariance cannot erase it.
+        m, e = np.frexp(xy)
+        r = np.copysign(np.ldexp(np.sqrt(m * m / product), e), m)
     return r
 
 
