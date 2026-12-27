@@ -455,24 +455,41 @@ def _ttest(x: NDArray, y: NDArray) -> float:
 
 
 def _pearson_deviations(x: NDArray) -> NDArray:
-    if x.dtype.kind == "f":
-        # A power of two bounds the sum without rounding nearby values together.
-        low, high = np.min(x), np.max(x)
-        _, exponent = np.frexp(max(-low, high))
-        x = np.ldexp(x, -exponent)
-        # Remove any common offset before the mean can lose small differences.
-        if low > 0 or high < 0:
-            x -= np.ldexp(low if low > 0 else high, -exponent)
-    x = x - np.mean(x)
-    # Bound the deviations before multiplying them in the second moments.
-    x /= np.max(np.abs(x))
-    return x
+    if x.dtype.kind not in "biuf":
+        return x - np.mean(x)
+    # Use at least double precision, but remove large integer offsets before
+    # conversion. The endpoint nearest zero is safe to subtract for either sign.
+    if x.dtype.itemsize < 8:
+        x = x.astype(float)
+    low, high = np.min(x), np.max(x)
+    if low > 0 or high < 0:
+        x = x - (low if low > 0 else high)
+    if x.dtype.kind in "iu":
+        x = x.astype(float)
+
+    # A power of two bounds the sum without rounding nearby values together.
+    # Keep n times the deviations to avoid rounding the mean of discrete data.
+    _, exponent = np.frexp(np.max(np.abs(x)))
+    x = np.ldexp(x, -exponent)
+    return len(x) * x - np.sum(x)
 
 
 def _pearson(x: NDArray, y: NDArray) -> float:
-    x = _pearson_deviations(x)
-    y = _pearson_deviations(y)
-    r: float = np.mean(x * y) / np.sqrt(np.mean(x * x) * np.mean(y * y))
+    # Individual terms may underflow, but the scaled sums of squares stay
+    # finite and bounded away from zero for nonconstant real samples.
+    with np.errstate(under="ignore"):
+        x = _pearson_deviations(x)
+        y = _pearson_deviations(y)
+        xy = np.sum(x * y)
+        product = np.sum(x * x) * np.sum(y * y)
+
+    if x.dtype.kind != "f" or y.dtype.kind != "f":
+        r: float = xy / np.sqrt(product)
+    else:
+        # Form r² before taking the square root so equal ratios stay tied.
+        # Split off the exponent so squaring a tiny covariance cannot erase it.
+        m, e = np.frexp(xy)
+        r = np.copysign(np.ldexp(np.sqrt(m * m / product), e), m)
     return r
 
 
