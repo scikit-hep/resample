@@ -568,7 +568,9 @@ def _resample_parametric(
         args = _fit_parametric_family(dist, sample)
         dist = dist(*args)
         for _ in range(size):
-            yield dist.rvs(size=n, random_state=rng)
+            replica = dist.rvs(size=n, random_state=rng)
+            # SciPy squeezes a one-feature multivariate sample to 1D.
+            yield replica.reshape(sample.shape) if sample.ndim == 2 else replica
 
 
 def _confidence_interval_percentile(

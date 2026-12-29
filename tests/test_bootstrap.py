@@ -73,6 +73,30 @@ def test_resample_shape_2d(method):
     assert count == n_rep
 
 
+def test_parametric_resample_preserves_one_feature_axis():
+    sample = np.arange(6.0).reshape(-1, 1)
+
+    replicas = list(resample(sample, size=3, method="normal", random_state=23))
+
+    assert len(replicas) == 3
+    assert all(replica.shape == sample.shape for replica in replicas)
+
+
+def test_parametric_bootstrap_accepts_column_indexing_estimator():
+    sample = np.arange(6.0).reshape(-1, 1)
+
+    estimates = bootstrap(
+        lambda replica: replica[:, 0].mean(),
+        sample,
+        size=3,
+        method="normal",
+        random_state=23,
+    )
+
+    assert estimates.shape == (3,)
+    assert np.isfinite(estimates).all()
+
+
 @pytest.mark.parametrize("method", NON_PARAMETRIC)
 def test_resample_shape_4d(method):
     x = np.ones((2, 3, 4, 5))
