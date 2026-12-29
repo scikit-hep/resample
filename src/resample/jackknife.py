@@ -189,7 +189,14 @@ def jackknife(
     gen = resample(sample, *args, copy=False)
     if args:
         return np.array([fn(*b) for b in gen])
-    return np.asarray([fn(b) for b in gen])
+
+    estimates = []
+    for b in gen:
+        estimate = fn(b)
+        # The next deletion updates b in place. Save any views of b now,
+        # including views inside a tuple returned by the estimator.
+        estimates.append(estimate if np.isscalar(estimate) else np.copy(estimate))
+    return np.asarray(estimates)
 
 
 def bias(

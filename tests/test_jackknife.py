@@ -36,6 +36,34 @@ def test_jackknife():
     assert_equal(r, [[2, 3], [1, 3], [1, 2]])
 
 
+def test_jackknife_row_views():
+    data = np.array([[1, 10], [2, 20], [3, 30]])
+    # Each pair holds views of the first and last surviving observations.
+    result = jackknife(lambda x: (x[0], x[-1]), data)
+    assert_equal(result, [data[[1, 2]], data[[0, 2]], data[[0, 1]]])
+
+
+def test_jackknife_exact_scalar():
+    from fractions import Fraction
+
+    result = jackknife(np.mean, [Fraction(1), Fraction(2), Fraction(3)])
+    assert isinstance(result[0], Fraction)
+    assert_equal(result, [Fraction(5, 2), Fraction(2), Fraction(3, 2)])
+
+
+@pytest.mark.parametrize("copy", [False, True])
+def test_variance_median_row(copy):
+    data = np.array([[1, 10], [2, 20], [6, 28], [12, 30]])
+
+    def median_row(x):
+        row = x[np.argsort(x[:, 0])[len(x) // 2]]
+        return row.copy() if copy else row
+
+    # Each middle row occurs twice. The jackknife variance is three times
+    # the squared deviations from the mean row [4, 24].
+    assert_equal(variance(median_row, data), [12, 48])
+
+
 def test_bias_on_unbiased():
     data = (0, 1, 2, 3)
     # bias is exactly zero for linear functions
